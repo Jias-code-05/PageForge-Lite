@@ -1,0 +1,13 @@
+trace,policy,frames,hits,misses,evictions,writebacks,hit_ratio
+zipf_reads,lru,32,2350,2650,2618,0,0.4700
+zipf_reads,clock,32,2249,2751,2719,0,0.4498
+zipf_reads,lru,128,3616,1384,1256,0,0.7232
+zipf_reads,clock,128,3565,1435,1307,0,0.7130
+scan_pollution,lru,32,850,1650,1618,0,0.3400
+scan_pollution,clock,32,850,1650,1618,0,0.3400
+scan_pollution,lru,128,850,1650,1522,0,0.3400
+scan_pollution,clock,128,850,1650,1522,0,0.3400
+mixed,lru,32,1711,3789,3757,326,0.3111
+mixed,clock,32,1663,3837,3805,331,0.3024
+mixed,lru,128,2475,3025,2897,205,0.4500
+mixed,clock,128,2394,3106,2978,251,0.4353
