@@ -11,6 +11,7 @@ BufferPool::BufferPool(int frames, Policy& replacementPolicy)
 
 void BufferPool::Access(int page, char operation) {
 
+    policy.PrepareAccess(page);
     auto it = residentPages.find(page);
 
     // Page hit

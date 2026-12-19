@@ -5,6 +5,10 @@
 
 class Policy {
 public:
+    virtual void PrepareAccess(int page) {
+        (void)page;
+    }
+
     virtual void RecordAccess(int page) = 0;
     virtual int Evict() = 0;
     virtual void Remove(int page) = 0;
