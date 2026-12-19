@@ -1,0 +1,29 @@
+Test project /home/wajeha/pageforge-asan
+      Start  1: BufferPoolTest.FirstAccessIsMiss
+ 1/12 Test  #1: BufferPoolTest.FirstAccessIsMiss ........   Passed    0.05 sec
+      Start  2: BufferPoolTest.RepeatedAccessIsHit
+ 2/12 Test  #2: BufferPoolTest.RepeatedAccessIsHit ......   Passed    0.05 sec
+      Start  3: BufferPoolTest.FullPoolCausesEviction
+ 3/12 Test  #3: BufferPoolTest.FullPoolCausesEviction ...   Passed    0.04 sec
+      Start  4: BufferPoolTest.DirtyPageWriteback
+ 4/12 Test  #4: BufferPoolTest.DirtyPageWriteback .......   Passed    0.04 sec
+      Start  5: BufferPoolTest.CleanPageNoWriteback
+ 5/12 Test  #5: BufferPoolTest.CleanPageNoWriteback .....   Passed    0.04 sec
+      Start  6: BufferPoolTest.WriteHitMarksPageDirty
+ 6/12 Test  #6: BufferPoolTest.WriteHitMarksPageDirty ...   Passed    0.05 sec
+      Start  7: BufferPoolTest.HitRatioCalculation
+ 7/12 Test  #7: BufferPoolTest.HitRatioCalculation ......   Passed    0.04 sec
+      Start  8: BufferPoolTest.NoFinalFlush
+ 8/12 Test  #8: BufferPoolTest.NoFinalFlush .............   Passed    0.05 sec
+      Start  9: LRUTest.EvictsLeastRecentlyUsed
+ 9/12 Test  #9: LRUTest.EvictsLeastRecentlyUsed .........   Passed    0.04 sec
+      Start 10: LRUTest.RemovesPageCorrectly
+10/12 Test #10: LRUTest.RemovesPageCorrectly ............   Passed    0.04 sec
+      Start 11: ClockTest.InitialEviction
+11/12 Test #11: ClockTest.InitialEviction ...............   Passed    0.04 sec
+      Start 12: ClockTest.SecondChance
+12/12 Test #12: ClockTest.SecondChance ..................   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 12
+
+Total Test time (real) =   0.54 sec
