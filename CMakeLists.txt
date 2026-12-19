@@ -10,6 +10,7 @@ add_executable(sim
     src/main.cpp
     src/buffer_pool.cpp
     src/lru.cpp
+    src/clock.cpp
 )
 
 target_include_directories(sim PRIVATE include)

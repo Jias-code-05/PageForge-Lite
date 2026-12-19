@@ -4,9 +4,11 @@
 #include <sstream>
 #include <iomanip>
 #include <string>
+#include <memory>
 
 #include "buffer_pool.h"
 #include "lru.h"
+#include "clock.h"
 
 int main(int argc, char* argv[]) {
 
@@ -19,13 +21,20 @@ int main(int argc, char* argv[]) {
     int frames = std::stoi(argv[2]);
     std::string policyName = argv[3];
 
-    if (policyName != "lru") {
+    std::unique_ptr<Policy> policy;
+
+    if (policyName == "lru") {
+        policy = std::make_unique<LRU>();
+    }
+    else if (policyName == "clock") {
+        policy = std::make_unique<Clock>(frames);
+    }
+    else {
         std::cerr << "Policy not implemented yet\n";
         return 1;
     }
 
-    LRU lru;
-    BufferPool pool(frames, lru);
+    BufferPool pool(frames, *policy);
 
     std::ifstream file(traceFile);
 
