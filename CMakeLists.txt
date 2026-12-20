@@ -10,6 +10,8 @@ add_library(pageforge_core
     src/buffer_pool.cpp
     src/lru.cpp
     src/clock.cpp
+    src/lru2.cpp
+    src/arc.cpp
 )
 
 target_include_directories(pageforge_core PUBLIC include)
