@@ -1,8 +1,11 @@
 
 #include <gtest/gtest.h>
+#include <utility>
 #include "buffer_pool.h"
 #include "lru.h"
 #include "clock.h"
+#include "lru2.h"
+#include "arc.h"
 
 TEST(BufferPoolTest, FirstAccessIsMiss) {
     LRU policy;
@@ -139,4 +142,92 @@ TEST(ClockTest, SecondChance) {
     pool.Access(2, 'R');
 
     EXPECT_EQ(pool.GetStats().hits, 2);
+}
+
+TEST(LRU2Test, EvictsPageWithFewerThanTwoAccessesFirst) {
+    LRU2 policy;
+
+    policy.RecordAccess(1);
+    policy.RecordAccess(1);
+    policy.RecordAccess(2);
+    policy.RecordAccess(2);
+    policy.RecordAccess(3);  // Only one access
+
+    EXPECT_EQ(policy.Evict(), 3);
+}
+
+TEST(LRU2Test, EvictsPageWithOldestSecondMostRecentAccess) {
+    LRU2 policy;
+
+    policy.RecordAccess(1);
+    policy.RecordAccess(2);
+    policy.RecordAccess(1);
+    policy.RecordAccess(2);
+
+    EXPECT_EQ(policy.Evict(), 1);
+}
+
+TEST(LRU2Test, EvictsEarliestFirstAccessAmongPagesSeenOnce) {
+    LRU2 policy;
+
+    policy.RecordAccess(1);
+    policy.RecordAccess(2);
+    policy.RecordAccess(3);
+    policy.RecordAccess(2);
+
+    // Pages 1 and 3 have one access; page 1 was accessed first.
+    EXPECT_EQ(policy.Evict(), 1);
+}
+
+TEST(LRU2Test, RemoveResetsPageHistory) {
+    LRU2 policy;
+
+    policy.RecordAccess(1);
+    policy.RecordAccess(1);
+    policy.Remove(1);
+
+    policy.RecordAccess(1);  // Its history starts over.
+    policy.RecordAccess(2);
+    policy.RecordAccess(2);
+
+    EXPECT_EQ(policy.Evict(), 1);
+}
+
+TEST(LRU2Test, WorksWithBufferPoolEvictions) {
+    LRU2 policy;
+    BufferPool pool(2, policy);
+
+    pool.Access(1, 'R');
+    pool.Access(2, 'R');
+    pool.Access(1, 'R');
+    pool.Access(3, 'R');  // Evicts page 2, which has only one access.
+    pool.Access(2, 'R');  // Miss; page 3 is now the one-access page.
+
+    const Statistics stats = pool.GetStats();
+    EXPECT_EQ(stats.hits, 1);
+    EXPECT_EQ(stats.misses, 4);
+    EXPECT_EQ(stats.evictions, 2);
+}
+
+TEST(LRU2Test, MatchesTinyTraceExpectedResults) {
+    LRU2 policy;
+    BufferPool pool(3, policy);
+
+    const std::pair<int, char> accesses[] = {
+        {1, 'R'}, {2, 'R'}, {3, 'W'}, {1, 'R'}, {4, 'R'}, {2, 'R'},
+        {5, 'W'}, {1, 'R'}, {2, 'R'}, {3, 'R'}, {4, 'W'}, {5, 'R'},
+        {1, 'R'}, {6, 'R'}, {2, 'R'}, {1, 'W'}, {3, 'R'}, {7, 'R'},
+        {1, 'R'}, {2, 'R'}, {3, 'R'}, {4, 'R'}, {5, 'R'}, {1, 'R'}
+    };
+
+    for (const auto& access : accesses) {
+        pool.Access(access.first, access.second);
+    }
+
+    const Statistics stats = pool.GetStats();
+    EXPECT_EQ(stats.hits, 9);
+    EXPECT_EQ(stats.misses, 15);
+    EXPECT_EQ(stats.evictions, 12);
+    EXPECT_EQ(stats.writebacks, 3);
+    EXPECT_DOUBLE_EQ(pool.HitRatio(), 0.375);
 }
