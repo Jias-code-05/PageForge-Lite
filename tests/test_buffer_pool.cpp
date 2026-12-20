@@ -7,6 +7,23 @@
 #include "lru2.h"
 #include "arc.h"
 
+namespace {
+
+void RunTinyTrace(BufferPool& pool) {
+    const std::pair<int, char> accesses[] = {
+        {1, 'R'}, {2, 'R'}, {3, 'W'}, {1, 'R'}, {4, 'R'}, {2, 'R'},
+        {5, 'W'}, {1, 'R'}, {2, 'R'}, {3, 'R'}, {4, 'W'}, {5, 'R'},
+        {1, 'R'}, {6, 'R'}, {2, 'R'}, {1, 'W'}, {3, 'R'}, {7, 'R'},
+        {1, 'R'}, {2, 'R'}, {3, 'R'}, {4, 'R'}, {5, 'R'}, {1, 'R'}
+    };
+
+    for (const auto& access : accesses) {
+        pool.Access(access.first, access.second);
+    }
+}
+
+}  // namespace
+
 TEST(BufferPoolTest, FirstAccessIsMiss) {
     LRU policy;
     BufferPool pool(3, policy);
@@ -151,7 +168,7 @@ TEST(LRU2Test, EvictsPageWithFewerThanTwoAccessesFirst) {
     policy.RecordAccess(1);
     policy.RecordAccess(2);
     policy.RecordAccess(2);
-    policy.RecordAccess(3);  // Only one access
+    policy.RecordAccess(3);
 
     EXPECT_EQ(policy.Evict(), 3);
 }
@@ -175,7 +192,6 @@ TEST(LRU2Test, EvictsEarliestFirstAccessAmongPagesSeenOnce) {
     policy.RecordAccess(3);
     policy.RecordAccess(2);
 
-    // Pages 1 and 3 have one access; page 1 was accessed first.
     EXPECT_EQ(policy.Evict(), 1);
 }
 
@@ -186,7 +202,7 @@ TEST(LRU2Test, RemoveResetsPageHistory) {
     policy.RecordAccess(1);
     policy.Remove(1);
 
-    policy.RecordAccess(1);  // Its history starts over.
+    policy.RecordAccess(1);
     policy.RecordAccess(2);
     policy.RecordAccess(2);
 
@@ -200,8 +216,8 @@ TEST(LRU2Test, WorksWithBufferPoolEvictions) {
     pool.Access(1, 'R');
     pool.Access(2, 'R');
     pool.Access(1, 'R');
-    pool.Access(3, 'R');  // Evicts page 2, which has only one access.
-    pool.Access(2, 'R');  // Miss; page 3 is now the one-access page.
+    pool.Access(3, 'R');
+    pool.Access(2, 'R');
 
     const Statistics stats = pool.GetStats();
     EXPECT_EQ(stats.hits, 1);
@@ -213,16 +229,7 @@ TEST(LRU2Test, MatchesTinyTraceExpectedResults) {
     LRU2 policy;
     BufferPool pool(3, policy);
 
-    const std::pair<int, char> accesses[] = {
-        {1, 'R'}, {2, 'R'}, {3, 'W'}, {1, 'R'}, {4, 'R'}, {2, 'R'},
-        {5, 'W'}, {1, 'R'}, {2, 'R'}, {3, 'R'}, {4, 'W'}, {5, 'R'},
-        {1, 'R'}, {6, 'R'}, {2, 'R'}, {1, 'W'}, {3, 'R'}, {7, 'R'},
-        {1, 'R'}, {2, 'R'}, {3, 'R'}, {4, 'R'}, {5, 'R'}, {1, 'R'}
-    };
-
-    for (const auto& access : accesses) {
-        pool.Access(access.first, access.second);
-    }
+    RunTinyTrace(pool);
 
     const Statistics stats = pool.GetStats();
     EXPECT_EQ(stats.hits, 9);
@@ -230,4 +237,35 @@ TEST(LRU2Test, MatchesTinyTraceExpectedResults) {
     EXPECT_EQ(stats.evictions, 12);
     EXPECT_EQ(stats.writebacks, 3);
     EXPECT_DOUBLE_EQ(pool.HitRatio(), 0.375);
+}
+
+TEST(ARCTest, B1GhostHitAdaptsReplacement) {
+    ARC policy(2);
+    BufferPool pool(2, policy);
+
+    pool.Access(1, 'R');
+    pool.Access(2, 'R');
+    pool.Access(1, 'R');
+    pool.Access(3, 'R');
+    pool.Access(2, 'R');  // B1 ghost hit
+    pool.Access(1, 'R');  // B2 ghost hit after the replacement
+
+    const Statistics stats = pool.GetStats();
+    EXPECT_EQ(stats.hits, 1);
+    EXPECT_EQ(stats.misses, 5);
+    EXPECT_EQ(stats.evictions, 3);
+}
+
+TEST(ARCTest, MatchesTinyTraceExpectedResults) {
+    ARC policy(3);
+    BufferPool pool(3, policy);
+
+    RunTinyTrace(pool);
+
+    const Statistics stats = pool.GetStats();
+    EXPECT_EQ(stats.hits, 6);
+    EXPECT_EQ(stats.misses, 18);
+    EXPECT_EQ(stats.evictions, 15);
+    EXPECT_EQ(stats.writebacks, 4);
+    EXPECT_DOUBLE_EQ(pool.HitRatio(), 0.25);
 }
