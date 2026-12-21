@@ -20,6 +20,10 @@ add_executable(sim src/main.cpp)
 
 target_link_libraries(sim PRIVATE pageforge_core)
 
+add_executable(index_sim src/index_sim.cpp)
+
+target_link_libraries(index_sim PRIVATE pageforge_core)
+
 include(CTest)
 
 if(BUILD_TESTING)
