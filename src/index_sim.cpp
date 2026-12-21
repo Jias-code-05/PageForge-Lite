@@ -12,6 +12,9 @@
 #include "extendible_hash.h"
 #include "lru.h"
 
+#include "lru2.h"
+#include "arc.h"
+
 int main(int argc, char* argv[]) {
     if (argc < 5) {
         std::cerr << "Usage: index_sim <ops_file> <hash|btree> <frames> <policy> [--dump]\n";
@@ -26,12 +29,23 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Same policy classes as ./sim. Add lru2 / arc here once they exist.
+    // Select the replacement policy.
     std::unique_ptr<Policy> policy;
-    if (policyName == "lru") policy = std::make_unique<LRU>();
-    else if (policyName == "clock") policy = std::make_unique<Clock>(frames);
+
+    if (policyName == "lru") {
+        policy = std::make_unique<LRU>();
+    }
+    else if (policyName == "clock") {
+        policy = std::make_unique<Clock>(frames);
+    }
+    else if (policyName == "lru2") {
+        policy = std::make_unique<LRU2>();
+    }
+    else if (policyName == "arc") {
+        policy = std::make_unique<ARC>(frames);
+    }
     else {
-        std::cerr << "Policy not implemented yet\n";
+        std::cerr << "Invalid replacement policy\n";
         return 1;
     }
 
