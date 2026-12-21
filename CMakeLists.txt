@@ -23,8 +23,17 @@ target_link_libraries(sim PRIVATE pageforge_core)
 include(CTest)
 
 if(BUILD_TESTING)
-    find_package(GTest REQUIRED)
-
+    find_package(GTest QUIET)
+    if(NOT GTest_FOUND)
+        include(FetchContent)
+        FetchContent_Declare(
+            googletest
+            URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+        )
+        # Prevent overriding the parent project's compiler/linker settings on Windows (MSVC)
+        set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+        FetchContent_MakeAvailable(googletest)
+    endif()
     add_executable(unit_tests
         tests/test_buffer_pool.cpp
     )
