@@ -9,6 +9,8 @@
 #include "buffer_pool.h"
 #include "lru.h"
 #include "clock.h"
+#include "lru2.h"
+#include "arc.h"
 
 int main(int argc, char* argv[]) {
 
@@ -28,6 +30,12 @@ int main(int argc, char* argv[]) {
     }
     else if (policyName == "clock") {
         policy = std::make_unique<Clock>(frames);
+    }
+    else if (policyName == "lru2") {
+        policy = std::make_unique<LRU2>();
+    }
+    else if (policyName == "arc") {
+        policy = std::make_unique<ARC>(frames);
     }
     else {
         std::cerr << "Policy not implemented yet\n";
